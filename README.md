@@ -34,7 +34,9 @@ We want to use `uv` and `poethepoet` for running scripts so that I can either ru
 
 | Command | Action |
 |---|---|
-| `uv run train` | Run training (defaults to `nano` pre-training corpus) |
-| `uv run prompt "my text"` | Generate text from the latest (or `--run <id>`) snapshot |
-| `uv run app` | Launch the Ratatui TUI |
+| `uv run train` | Pre-train a base checkpoint (`nano` preset, starter corpus, saves snapshot + PNG charts) |
+| `uv run prompt "my text"` | Generate text from `latest` (or `--run <id>`) in `raw` or `chat` mode |
+| `uv run train --stage sft` | Run ChatML supervised fine-tuning on top of `latest` (or `--base-run <id>`) |
+| `uv run train --stage dpo` | Run Direct Preference Optimization on top of `latest` (saves `dpo_alignment.png`) |
+| `uv run app` | Launch the inline Ratatui TUI (scrollback, mouse, and `ctrl-c` preserved) |
 | `uv run poe devops` | Run `ruff check`, `ty check`, and `pytest` |

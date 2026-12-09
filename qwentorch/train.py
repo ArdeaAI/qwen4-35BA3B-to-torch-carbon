@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 import torch
@@ -106,7 +107,13 @@ def compute_dpo_loss(
     return loss, chosen_rewards.detach().mean(), rejected_rewards.detach().mean(), margins.detach().mean(), accuracy.detach()
 
 
-def run_training(config: TrainConfig, workspace: WorkspacePaths, *, quiet: bool = False) -> RunPaths:
+def run_training(
+    config: TrainConfig,
+    workspace: WorkspacePaths,
+    *,
+    quiet: bool = False,
+    on_step: Callable[[StepMetrics, int], None] | None = None,
+) -> RunPaths:
     """Execute pre-training, SFT, or DPO and persist ./models/<run_id>/ snapshot + ./results/<run_id>/ plots."""
     device = resolve_device(config.device)
     if config.preset == "qwen4_35b_a3b" and device.type != "meta" and config.base_run is None and config.stage == "pretrain":
@@ -314,6 +321,8 @@ def run_training(config: TrainConfig, workspace: WorkspacePaths, *, quiet: bool 
         )
         metrics_history.append(metric)
         append_step_metric(run_paths.metrics_path, metric)
+        if on_step is not None:
+            on_step(metric, config.max_steps)
 
         if not quiet and (step == 1 or step % log_interval == 0 or step == config.max_steps):
             if config.stage == "dpo" and dpo_margin_val is not None and dpo_acc_val is not None:

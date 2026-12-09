@@ -134,11 +134,11 @@ def test_cli_entrypoints_help_and_phase_boundaries(tmp_path: Path, capsys: pytes
     assert (tmp_path / "results").is_dir()
 
     assert prompt_main(["Hello world", "--workspace", str(tmp_path)]) == 1
-    assert app_main(["--workspace", str(tmp_path)]) == 2
+    assert app_main(["--workspace", str(tmp_path)]) == 1
 
     captured = capsys.readouterr()
     assert "No saved model runs found" in captured.err
-    assert "Phase 5" in captured.err
+    assert "Interactive terminal (TTY) required" in captured.err
 
 
 def test_runtime_dependencies_import_cleanly() -> None:

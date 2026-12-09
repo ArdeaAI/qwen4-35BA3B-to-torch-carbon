@@ -74,6 +74,8 @@ def build_app_parser() -> argparse.ArgumentParser:
         prog="app",
         description="Launch the keyboard-driven Ratatui TUI for datasets, runs, and prompting.",
     )
+    parser.add_argument("--inline-height", type=int, default=22, help="Inline primary-buffer viewport height in rows (preserves scrollback).")
+    parser.add_argument("--fullscreen", action="store_true", help="Use fullscreen viewport instead of inline primary buffer.")
     parser.add_argument("--workspace", type=Path, default=None, help="Workspace root override.")
     return parser
 
@@ -151,11 +153,15 @@ def prompt_main(argv: Sequence[str] | None = None) -> int:
 
 def app_main(argv: Sequence[str] | None = None) -> int:
     args = build_app_parser().parse_args(argv)
+    inline_height = None if args.fullscreen else args.inline_height
     workspace = WorkspacePaths.from_root(args.workspace)
     workspace.ensure_base_dirs()
     try:
-        run_tui(workspace)
+        run_tui(workspace, inline_height=inline_height)
     except NotImplementedError as exc:
         print(f"app: {exc}", file=sys.stderr)
         return 2
+    except (RuntimeError, ValueError) as exc:
+        print(f"app: {exc}", file=sys.stderr)
+        return 1
     return 0
