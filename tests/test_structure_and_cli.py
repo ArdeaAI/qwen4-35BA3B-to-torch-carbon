@@ -127,7 +127,7 @@ def test_cli_entrypoints_help_and_phase_boundaries(tmp_path: Path, capsys: pytes
         assert exc_info.value.code == 0
     capsys.readouterr()
 
-    assert train_main(["--workspace", str(tmp_path), "--preset", "nano"]) == 2
+    assert train_main(["--workspace", str(tmp_path), "--stage", "sft"]) == 2
     assert (tmp_path / "datasets" / "pretrain").is_dir()
     assert (tmp_path / "datasets" / "posttrain").is_dir()
     assert (tmp_path / "models").is_dir()
@@ -137,7 +137,7 @@ def test_cli_entrypoints_help_and_phase_boundaries(tmp_path: Path, capsys: pytes
     assert app_main(["--workspace", str(tmp_path)]) == 2
 
     captured = capsys.readouterr()
-    assert "Phase 2" in captured.err
+    assert "Phase 4" in captured.err
     assert "Phase 3" in captured.err
     assert "Phase 5" in captured.err
 
