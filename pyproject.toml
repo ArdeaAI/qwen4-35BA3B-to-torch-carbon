@@ -1,7 +1,7 @@
 [project]
 name = "qwen4-35ba3b-to-torch"
 version = "0.1.0"
-description = "Going to see if I can get qwen into torch"
+description = "Educational pure-PyTorch implementation of Qwen4-35B-A3B topology, training, and inference"
 readme = "README.md"
 license = { file = "LICENSE" }
 authors = [
@@ -9,49 +9,50 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
+    "matplotlib",
+    "numpy",
+    "pyratatui",
+    "tokenizers",
+    "torch",
+]
+
+[dependency-groups]
+dev = [
     "poethepoet",
     "pytest",
     "ruff",
     "ty",
-    "torch",
 ]
 
-
 [project.scripts]
-app = "qwentorch.main:main"
-# uv run poe lint
-# uv run poe format
-# uv run poe types
-# uv run poe test
-# uv run poe devops
+train = "qwentorch.cli:train_main"
+prompt = "qwentorch.cli:prompt_main"
+app = "qwentorch.cli:app_main"
 
 [tool.poe.tasks]
+train = "train"
+prompt = "prompt"
+app = "app"
 lint = "ruff check ."
 format = "ruff format ."
 types = "ty check"
 test = "pytest tests/ -v"
 devops = ["lint", "types", "test"]
 
-
 [build-system]
 requires = ["uv_build"]
 build-backend = "uv_build"
 
-
 [tool.uv.build-backend]
 module-root = ""
-namespace = true
-module-name = ["versal"]
-
+module-name = "qwentorch"
 
 [tool.ruff]
 line-length = 180
 target-version = "py314"
 
-
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]
-
 
 [tool.ty.environment]
 python-version = "3.14"

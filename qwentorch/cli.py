@@ -1,0 +1,127 @@
+"""Command-line entrypoints for `uv run train`, `uv run prompt`, and `uv run app`."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+
+from qwentorch.artifacts import WorkspacePaths
+from qwentorch.config import GenerationConfig, PresetName, TrainConfig, TrainStage
+from qwentorch.generate import run_prompt
+from qwentorch.train import run_training
+from qwentorch.tui import run_tui
+
+_PRESET_CHOICES: tuple[PresetName, ...] = ("nano", "small", "qwen4_35b_a3b")
+_STAGE_CHOICES: tuple[TrainStage, ...] = ("pretrain", "sft", "dpo")
+
+
+def build_train_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="train",
+        description="Run Qwen4 PyTorch pre-training or post-training and record snapshots + matplotlib charts.",
+    )
+    parser.add_argument("--stage", choices=_STAGE_CHOICES, default="pretrain", help="Training phase to run.")
+    parser.add_argument("--preset", choices=_PRESET_CHOICES, default="nano", help="Model scale preset.")
+    parser.add_argument("--slug", default=None, help="Run label suffix for YYYYMMDD_HHMMSS-<slug>.")
+    parser.add_argument("--dataset", type=Path, default=None, help="Optional explicit dataset file path.")
+    parser.add_argument("--base-run", default=None, help="Base snapshot selector ('latest' or run_id) for post-training.")
+    parser.add_argument("--batch-size", type=int, default=8, help="Micro-batch size.")
+    parser.add_argument("--seq-len", type=int, default=128, help="Context sequence length.")
+    parser.add_argument("--max-steps", type=int, default=200, help="Number of optimizer steps.")
+    parser.add_argument("--lr", type=float, default=3e-4, help="Peak learning rate.")
+    parser.add_argument("--seed", type=int, default=42, help="Random seed.")
+    parser.add_argument("--device", default=None, help="Execution device override (mps, cuda, cpu).")
+    parser.add_argument("--use-vision", action="store_true", help="Enable Qwen4 Vision Transformer tower.")
+    parser.add_argument("--use-qsa", action="store_true", help="Enable Qwen Sparse Attention block indexer.")
+    parser.add_argument("--use-ngram-ple", action="store_true", help="Enable Per-Layer N-gram Embeddings.")
+    parser.add_argument("--use-mtp", action="store_true", help="Enable Multi-Token Prediction head.")
+    parser.add_argument("--workspace", type=Path, default=None, help="Workspace root override.")
+    return parser
+
+
+def build_prompt_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="prompt",
+        description="Generate completions from a saved Qwen4 PyTorch snapshot in ./models/.",
+    )
+    parser.add_argument("prompt", help="Input prompt text.")
+    parser.add_argument("--run", default="latest", help="Run identifier ('latest' or YYYYMMDD_HHMMSS-<slug>).")
+    parser.add_argument("--max-new-tokens", type=int, default=128, help="Maximum tokens to generate.")
+    parser.add_argument("--temperature", type=float, default=0.8, help="Sampling temperature (0 for greedy).")
+    parser.add_argument("--top-k", type=int, default=40, help="Top-k sampling cutoff (0 to disable).")
+    parser.add_argument("--device", default=None, help="Execution device override (mps, cuda, cpu).")
+    parser.add_argument("--workspace", type=Path, default=None, help="Workspace root override.")
+    return parser
+
+
+def build_app_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="app",
+        description="Launch the keyboard-driven Ratatui TUI for datasets, runs, and prompting.",
+    )
+    parser.add_argument("--workspace", type=Path, default=None, help="Workspace root override.")
+    return parser
+
+
+def train_main(argv: Sequence[str] | None = None) -> int:
+    args = build_train_parser().parse_args(argv)
+    default_slug = f"{args.stage}-{args.preset}"
+    config = TrainConfig(
+        stage=args.stage,
+        preset=args.preset,
+        slug=default_slug if args.slug is None else args.slug,
+        dataset_path=args.dataset,
+        base_run=args.base_run,
+        batch_size=args.batch_size,
+        seq_len=args.seq_len,
+        max_steps=args.max_steps,
+        learning_rate=args.lr,
+        seed=args.seed,
+        device=args.device,
+        use_vision=args.use_vision,
+        use_qsa=args.use_qsa,
+        use_ngram_ple=args.use_ngram_ple,
+        use_mtp=args.use_mtp,
+    )
+    workspace = WorkspacePaths.from_root(args.workspace)
+    workspace.ensure_base_dirs()
+    try:
+        run_training(config, workspace)
+    except NotImplementedError as exc:
+        print(f"train: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
+def prompt_main(argv: Sequence[str] | None = None) -> int:
+    args = build_prompt_parser().parse_args(argv)
+    config = GenerationConfig(
+        prompt=args.prompt,
+        run_selector=args.run,
+        max_new_tokens=args.max_new_tokens,
+        temperature=args.temperature,
+        top_k=args.top_k,
+        device=args.device,
+    )
+    workspace = WorkspacePaths.from_root(args.workspace)
+    try:
+        output = run_prompt(config, workspace)
+    except NotImplementedError as exc:
+        print(f"prompt: {exc}", file=sys.stderr)
+        return 2
+    print(output)
+    return 0
+
+
+def app_main(argv: Sequence[str] | None = None) -> int:
+    args = build_app_parser().parse_args(argv)
+    workspace = WorkspacePaths.from_root(args.workspace)
+    workspace.ensure_base_dirs()
+    try:
+        run_tui(workspace)
+    except NotImplementedError as exc:
+        print(f"app: {exc}", file=sys.stderr)
+        return 2
+    return 0
