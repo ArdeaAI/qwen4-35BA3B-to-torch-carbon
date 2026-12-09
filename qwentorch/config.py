@@ -12,6 +12,7 @@ import torch
 LayerType = Literal["linear_attention", "full_attention"]
 PresetName = Literal["qwen4_35b_a3b", "small", "nano"]
 TrainStage = Literal["pretrain", "sft", "dpo"]
+PromptMode = Literal["auto", "raw", "chat"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -426,6 +427,10 @@ class GenerationConfig:
     max_new_tokens: int = 128
     temperature: float = 0.8
     top_k: int = 40
+    top_p: float = 0.95
+    mode: PromptMode = "auto"
+    seed: int | None = None
+    speculative_mtp: bool = False
     device: str | None = None
 
     def __post_init__(self) -> None:
@@ -437,6 +442,10 @@ class GenerationConfig:
             raise ValueError("temperature must be >= 0.0.")
         if self.top_k < 0:
             raise ValueError("top_k must be >= 0.")
+        if not (0.0 < self.top_p <= 1.0):
+            raise ValueError("top_p must lie in (0.0, 1.0].")
+        if self.mode not in ("auto", "raw", "chat"):
+            raise ValueError(f"Unsupported prompt mode: {self.mode!r}")
 
 
 def resolve_device(preferred: str | None = None) -> torch.device:

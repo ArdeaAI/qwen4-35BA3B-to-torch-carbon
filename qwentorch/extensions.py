@@ -194,18 +194,21 @@ class MultiTokenPredictionHead(nn.Module):
         base_position_id: torch.Tensor,
         embed_tokens: nn.Embedding,
         lm_head: nn.Linear,
+        *,
+        vocab_limit: int | None = None,
     ) -> torch.Tensor:
         """Speculatively draft mtp_num_heads additional tokens beyond first_predicted_token."""
         drafted: list[torch.Tensor] = []
         cur_hidden = last_trunk_hidden
         cur_tok = first_predicted_token
 
-        for depth_idx, stage in enumerate(self.stages):
+        for stage in self.stages:
             assert isinstance(stage, MTPPredictorStage)
             tok_embed = embed_tokens(cur_tok)
-            step_pos = base_position_id + depth_idx
-            cur_hidden, _ = stage(cur_hidden, tok_embed, step_pos)
+            cur_hidden, _ = stage(cur_hidden, tok_embed, base_position_id)
             logits = lm_head(stage.final_norm(cur_hidden))
+            if vocab_limit is not None and 0 < vocab_limit < logits.shape[-1]:
+                logits = logits[..., :vocab_limit]
             cur_tok = logits.argmax(dim=-1)
             drafted.append(cur_tok)
 

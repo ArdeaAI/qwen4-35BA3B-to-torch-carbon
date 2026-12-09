@@ -11,6 +11,7 @@ from qwentorch.artifacts import (
     save_run_snapshot,
 )
 from qwentorch.config import GenerationConfig, Qwen4Config, Qwen4TextConfig, Qwen4VisionConfig, TrainConfig, resolve_device
+from qwentorch.generate import GenerationResult, generate_from_loaded, run_prompt, run_prompt_detailed, sample_next_token
 from qwentorch.model import Qwen4DecoderLayer, Qwen4ForCausalLM, Qwen4HybridCache, Qwen4ModelOutput
 from qwentorch.tokenizer import Qwen4Tokenizer
 from qwentorch.vision import Qwen4VisionTransformer
@@ -19,6 +20,7 @@ __version__ = "0.1.0"
 
 __all__ = [
     "GenerationConfig",
+    "GenerationResult",
     "LoadedSnapshot",
     "Qwen4Config",
     "Qwen4DecoderLayer",
@@ -35,8 +37,12 @@ __all__ = [
     "WorkspacePaths",
     "__version__",
     "format_run_id",
+    "generate_from_loaded",
     "load_run_snapshot",
     "resolve_device",
+    "run_prompt",
+    "run_prompt_detailed",
+    "sample_next_token",
     "sanitize_slug",
     "save_run_snapshot",
 ]

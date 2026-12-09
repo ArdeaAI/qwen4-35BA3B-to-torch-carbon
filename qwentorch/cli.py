@@ -8,13 +8,14 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from qwentorch.artifacts import WorkspacePaths
-from qwentorch.config import GenerationConfig, PresetName, TrainConfig, TrainStage
-from qwentorch.generate import run_prompt
+from qwentorch.config import GenerationConfig, PresetName, PromptMode, TrainConfig, TrainStage
+from qwentorch.generate import run_prompt_detailed
 from qwentorch.train import run_training
 from qwentorch.tui import run_tui
 
 _PRESET_CHOICES: tuple[PresetName, ...] = ("nano", "small", "qwen4_35b_a3b")
 _STAGE_CHOICES: tuple[TrainStage, ...] = ("pretrain", "sft", "dpo")
+_PROMPT_MODE_CHOICES: tuple[PromptMode, ...] = ("auto", "raw", "chat")
 
 
 def build_train_parser() -> argparse.ArgumentParser:
@@ -51,6 +52,10 @@ def build_prompt_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-new-tokens", type=int, default=128, help="Maximum tokens to generate.")
     parser.add_argument("--temperature", type=float, default=0.8, help="Sampling temperature (0 for greedy).")
     parser.add_argument("--top-k", type=int, default=40, help="Top-k sampling cutoff (0 to disable).")
+    parser.add_argument("--top-p", type=float, default=0.95, help="Nucleus top-p sampling cutoff in (0, 1].")
+    parser.add_argument("--mode", choices=_PROMPT_MODE_CHOICES, default="auto", help="Prompt formatting mode (auto, raw, chat).")
+    parser.add_argument("--seed", type=int, default=None, help="Optional RNG seed for reproducible sampling.")
+    parser.add_argument("--speculative-mtp", action="store_true", help="Use MTP head for greedy speculative drafting when available.")
     parser.add_argument("--device", default=None, help="Execution device override (mps, cuda, cpu).")
     parser.add_argument("--workspace", type=Path, default=None, help="Workspace root override.")
     return parser
@@ -97,21 +102,37 @@ def train_main(argv: Sequence[str] | None = None) -> int:
 
 def prompt_main(argv: Sequence[str] | None = None) -> int:
     args = build_prompt_parser().parse_args(argv)
-    config = GenerationConfig(
-        prompt=args.prompt,
-        run_selector=args.run,
-        max_new_tokens=args.max_new_tokens,
-        temperature=args.temperature,
-        top_k=args.top_k,
-        device=args.device,
-    )
-    workspace = WorkspacePaths.from_root(args.workspace)
     try:
-        output = run_prompt(config, workspace)
+        config = GenerationConfig(
+            prompt=args.prompt,
+            run_selector=args.run,
+            max_new_tokens=args.max_new_tokens,
+            temperature=args.temperature,
+            top_k=args.top_k,
+            top_p=args.top_p,
+            mode=args.mode,
+            seed=args.seed,
+            speculative_mtp=args.speculative_mtp,
+            device=args.device,
+        )
+        workspace = WorkspacePaths.from_root(args.workspace)
+        result = run_prompt_detailed(config, workspace)
     except NotImplementedError as exc:
         print(f"prompt: {exc}", file=sys.stderr)
         return 2
-    print(output)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"prompt: {exc}", file=sys.stderr)
+        return 1
+
+    mtp_note = ""
+    if result.mtp_drafted_tokens > 0:
+        mtp_note = f" mtp={result.mtp_accepted_tokens}/{result.mtp_drafted_tokens}"
+    print(
+        f"[prompt] run={result.run_id} stage={result.stage} mode={result.mode_used} "
+        f"device={result.device} ({len(result.generated_token_ids)} tok, {result.tokens_per_sec:,.0f} tok/s{mtp_note})",
+        file=sys.stderr,
+    )
+    print(result.rendered_output)
     return 0
 
 
