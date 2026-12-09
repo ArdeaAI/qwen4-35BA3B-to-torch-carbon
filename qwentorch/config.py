@@ -402,6 +402,7 @@ class TrainConfig:
     seq_len: int = 128
     max_steps: int = 200
     learning_rate: float = 3e-4
+    dpo_beta: float = 0.1
     seed: int = 42
     device: str | None = None
     use_vision: bool = False
@@ -416,6 +417,8 @@ class TrainConfig:
             raise ValueError("batch_size, seq_len, and max_steps must be positive.")
         if self.learning_rate <= 0.0:
             raise ValueError("learning_rate must be positive.")
+        if self.dpo_beta <= 0.0:
+            raise ValueError("dpo_beta must be positive.")
 
 
 @dataclass(frozen=True, slots=True)

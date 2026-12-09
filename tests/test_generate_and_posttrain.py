@@ -1,7 +1,9 @@
-"""Phase 3 tests for stateful hybrid generation, MTP speculative parity, sampling, and `uv run prompt`."""
+"""Phase 3 and Phase 4 tests for stateful generation, MTP drafting, SFT ChatML masking, and DPO alignment."""
 
 from __future__ import annotations
 
+import json
+import math
 from dataclasses import replace
 from pathlib import Path
 
@@ -10,14 +12,26 @@ import torch
 
 from qwentorch import (
     GenerationConfig,
+    Qwen4Tokenizer,
     TrainConfig,
     WorkspacePaths,
     generate_from_loaded,
     load_run_snapshot,
+    run_prompt_detailed,
     sample_next_token,
 )
-from qwentorch.cli import prompt_main
+from qwentorch.cli import prompt_main, train_main
+from qwentorch.data import (
+    DPOPreferenceDataset,
+    SFTChatDataset,
+    encode_chat_supervised,
+    ensure_default_dpo_dataset,
+    ensure_default_pretrain_corpus,
+    ensure_default_sft_dataset,
+)
 from qwentorch.train import run_training
+
+_PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
 def test_sample_next_token_greedy_topk_topp_and_vocab_limit() -> None:
@@ -140,3 +154,164 @@ def test_prompt_modes_and_cli_entrypoint(tmp_path: Path, capsys: pytest.CaptureF
     assert bad_rc == 1
     err_out = capsys.readouterr().err
     assert "top_p" in err_out
+
+
+def test_encode_chat_supervised_masks_prompts_and_headers(tmp_path: Path) -> None:
+    workspace = WorkspacePaths.from_root(tmp_path)
+    corpus = ensure_default_pretrain_corpus(workspace)
+    tokenizer = Qwen4Tokenizer.train_from_files([corpus], vocab_size=512)
+
+    turns = [
+        ("system", "Answer concisely."),
+        ("user", "What is DeltaNet?"),
+        ("assistant", "Linear recurrent memory."),
+        ("user", "What is MoE?"),
+        ("assistant", "Top-k sparse experts."),
+    ]
+    input_ids, labels = encode_chat_supervised(turns, tokenizer, max_seq_len=256)
+    assert len(input_ids) == len(labels)
+
+    supervised_ids = [tok for tok, lbl in zip(input_ids, labels, strict=True) if lbl != -100]
+    assert supervised_ids.count(tokenizer.im_end_token_id) == 2
+    assert tokenizer.im_start_token_id not in supervised_ids
+
+    supervised_text = tokenizer.decode(supervised_ids, skip_special_tokens=True)
+    assert "Linear recurrent memory." in supervised_text
+    assert "Top-k sparse experts." in supervised_text
+    assert "Answer concisely." not in supervised_text
+    assert "What is DeltaNet?" not in supervised_text
+    assert "What is MoE?" not in supervised_text
+
+    with pytest.raises(ValueError, match="assistant turn"):
+        encode_chat_supervised([("user", "Only a prompt")], tokenizer, max_seq_len=64)
+
+
+def test_default_posttrain_datasets_and_missing_base_guards(tmp_path: Path) -> None:
+    workspace = WorkspacePaths.from_root(tmp_path)
+    assert train_main(["--workspace", str(tmp_path), "--stage", "sft"]) == 1
+    assert train_main(["--workspace", str(tmp_path), "--stage", "dpo"]) == 1
+    assert workspace.list_runs() == []
+
+    corpus = ensure_default_pretrain_corpus(workspace)
+    tokenizer = Qwen4Tokenizer.train_from_files([corpus], vocab_size=512)
+
+    sft_path = ensure_default_sft_dataset(workspace)
+    dpo_path = ensure_default_dpo_dataset(workspace)
+    sft_ds = SFTChatDataset(sft_path, tokenizer, seq_len=128)
+    dpo_ds = DPOPreferenceDataset(dpo_path, tokenizer, seq_len=128)
+    assert len(sft_ds) >= 10
+    assert len(dpo_ds) >= 6
+
+
+def test_full_pretrain_sft_dpo_pipeline_lineage_charts_and_alignment(tmp_path: Path) -> None:
+    workspace = WorkspacePaths.from_root(tmp_path)
+    workspace.ensure_base_dirs()
+
+    pretrain_file = workspace.pretrain_datasets_dir / "domain.txt"
+    pretrain_file.write_text(
+        ("DeltaNet uses recurrent alpha decay and beta updates. Sparse MoE routes top-k experts.\n" * 40),
+        encoding="utf-8",
+    )
+
+    pretrain_run = run_training(
+        TrainConfig(
+            stage="pretrain",
+            preset="nano",
+            slug="stage1-base",
+            dataset_path=pretrain_file,
+            batch_size=2,
+            seq_len=32,
+            max_steps=8,
+            learning_rate=3e-3,
+            device="cpu",
+            use_mtp=True,
+        ),
+        workspace,
+        quiet=True,
+    )
+
+    sft_file = workspace.posttrain_datasets_dir / "mini_sft.jsonl"
+    sft_rows = [
+        {"prompt": "Define DeltaNet.", "response": "Recurrent alpha decay."},
+        {"prompt": "Define MoE.", "response": "Top-k sparse experts."},
+    ] * 4
+    sft_file.write_text("\n".join(json.dumps(r) for r in sft_rows) + "\n", encoding="utf-8")
+
+    sft_run = run_training(
+        TrainConfig(
+            stage="sft",
+            slug="stage2-sft",
+            dataset_path=sft_file,
+            batch_size=2,
+            seq_len=64,
+            max_steps=18,
+            learning_rate=3e-3,
+            device="cpu",
+        ),
+        workspace,
+        quiet=True,
+    )
+    sft_meta = json.loads(sft_run.metadata_path.read_text(encoding="utf-8"))
+    assert sft_meta["stage"] == "sft"
+    assert sft_meta["parent_run_id"] == pretrain_run.run_id
+    assert sft_meta["final_ce_loss"] < sft_meta["initial_ce_loss"] - 1.5
+    assert sft_run.training_curves_path.read_bytes()[:8] == _PNG_SIGNATURE
+    assert sft_run.expert_routing_path.read_bytes()[:8] == _PNG_SIGNATURE
+
+    dpo_file = workspace.posttrain_datasets_dir / "mini_dpo.jsonl"
+    dpo_rows = [
+        {
+            "prompt": "Define DeltaNet.",
+            "chosen": "Recurrent alpha decay.",
+            "rejected": "Chapter 1 rambling dense quadratic textbook notes.",
+        },
+        {
+            "prompt": "Define MoE.",
+            "chosen": "Top-k sparse experts.",
+            "rejected": "All experts run densely with static weights.",
+        },
+    ] * 4
+    dpo_file.write_text("\n".join(json.dumps(r) for r in dpo_rows) + "\n", encoding="utf-8")
+
+    dpo_run = run_training(
+        TrainConfig(
+            stage="dpo",
+            slug="stage3-dpo",
+            dataset_path=dpo_file,
+            batch_size=2,
+            seq_len=64,
+            max_steps=16,
+            learning_rate=1e-3,
+            dpo_beta=0.2,
+            device="cpu",
+        ),
+        workspace,
+        quiet=True,
+    )
+
+    dpo_meta = json.loads(dpo_run.metadata_path.read_text(encoding="utf-8"))
+    assert dpo_meta["stage"] == "dpo"
+    assert dpo_meta["parent_run_id"] == sft_run.run_id
+
+    dpo_records = [json.loads(line) for line in dpo_run.metrics_path.read_text(encoding="utf-8").splitlines()]
+    assert len(dpo_records) == 16
+    # Step 1 policy == ref_model -> margin == 0 and DPO loss == ln(2)
+    assert dpo_records[0]["ce_loss"] == pytest.approx(math.log(2.0), abs=1e-4)
+    assert dpo_records[0]["dpo_reward_margin"] == pytest.approx(0.0, abs=1e-5)
+    assert dpo_records[-1]["ce_loss"] < 0.30
+    assert dpo_records[-1]["dpo_reward_margin"] > 0.5
+    assert dpo_records[-1]["dpo_reward_accuracy"] == pytest.approx(1.0)
+
+    for chart in (dpo_run.training_curves_path, dpo_run.expert_routing_path, dpo_run.dpo_alignment_path):
+        assert chart.is_file()
+        assert chart.read_bytes()[:8] == _PNG_SIGNATURE
+
+    # Prompting 'latest' automatically selects the DPO snapshot in ChatML mode and answers concisely
+    aligned = run_prompt_detailed(
+        GenerationConfig(prompt="Define DeltaNet.", max_new_tokens=16, temperature=0.0, device="cpu"),
+        workspace,
+    )
+    assert aligned.run_id == dpo_run.run_id
+    assert aligned.stage == "dpo"
+    assert aligned.mode_used == "chat"
+    assert "Recurrent alpha decay" in aligned.rendered_output

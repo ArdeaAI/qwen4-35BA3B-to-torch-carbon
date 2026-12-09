@@ -173,13 +173,15 @@ class MultiTokenPredictionHead(nn.Module):
 
             if labels is not None and seq_len > lookahead + 1 and stage_logits.shape[1] > 1:
                 target_slice = labels[:, lookahead + 1 : lookahead + 1 + (stage_logits.shape[1] - 1)]
-                pred_slice = stage_logits[:, :-1, :].contiguous()
-                ce = F.cross_entropy(
-                    pred_slice.view(-1, self.vocab_size),
-                    target_slice.contiguous().view(-1),
-                    ignore_index=-100,
-                )
-                stage_losses.append(ce)
+                has_targets = True if target_slice.is_meta else bool((target_slice != -100).any().item())
+                if has_targets:
+                    pred_slice = stage_logits[:, :-1, :].contiguous()
+                    ce = F.cross_entropy(
+                        pred_slice.view(-1, self.vocab_size),
+                        target_slice.contiguous().view(-1),
+                        ignore_index=-100,
+                    )
+                    stage_losses.append(ce)
 
         mtp_loss: torch.Tensor | None = None
         if labels is not None and stage_losses:
