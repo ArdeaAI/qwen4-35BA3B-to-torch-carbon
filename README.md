@@ -182,7 +182,7 @@ Take a look at the ./README.md and come up with a starting plan. You should do t
 ### Follow-up after phases
 
 ```
-Overwrite the README.md with a proper one that follows typical OSS GitHub repo standards with a good, but concise usage guide inline. I did this same repo across several models/agents to compare the choices and code style of each. This one was Neon in the Antigravity-cli.
+Overwrite the README.md with a proper one that follows typical OSS GitHub repo standards with a good, but concise usage guide inline. I did this same repo across several models/agents to compare the choices and code style of each. This one was Carbon in the Antigravity-cli.
 ```
 
 
