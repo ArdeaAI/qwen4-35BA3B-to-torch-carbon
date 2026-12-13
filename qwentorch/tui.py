@@ -31,18 +31,28 @@ from pyratatui import (
 )
 
 from qwentorch.artifacts import RunPaths, StepMetrics, WorkspacePaths, load_run_snapshot
-from qwentorch.config import GenerationConfig, PresetName, PromptMode, Qwen4Config, TrainConfig, TrainStage, resolve_device
+from qwentorch.config import (
+    GenerationConfig,
+    PresetName,
+    PromptMode,
+    Qwen4Config,
+    TrainConfig,
+    TrainStage,
+    parse_positive_steps,
+    resolve_device,
+)
 from qwentorch.data import ensure_default_dpo_dataset, ensure_default_pretrain_corpus, ensure_default_sft_dataset
 from qwentorch.generate import GenerationResult, generate_from_loaded
 from qwentorch.train import run_training
 
 TabIndex = Literal[0, 1, 2, 3]
-EditableField = Literal["slug", "prompt"]
+EditableField = Literal["max_steps", "slug", "prompt"]
 
 _TAB_TITLES: list[str] = [" 1. Train ", " 2. Prompt ", " 3. Runs & Charts ", " 4. Datasets "]
 _STAGE_CYCLE: tuple[TrainStage, ...] = ("pretrain", "sft", "dpo")
 _PRESET_CYCLE: tuple[PresetName, ...] = ("nano", "small")
 _STEPS_CYCLE: tuple[int, ...] = (10, 30, 60, 120, 200, 400)
+_DEFAULT_STEPS_IDX: int = 2
 _BATCH_SEQ_CYCLE: tuple[tuple[int, int], ...] = ((4, 64), (8, 128), (4, 256))
 _MODE_CYCLE: tuple[PromptMode, ...] = ("auto", "raw", "chat")
 _TEMP_CYCLE: tuple[float, ...] = (0.0, 0.4, 0.8, 1.0)
@@ -111,7 +121,10 @@ class TuiApp:
         self.train_preset: PresetName = "nano"
         self.train_base_run: str | None = None
         self.train_dataset: Path | None = None
-        self.train_max_steps_idx: int = 2
+        self.train_max_steps_idx: int = _DEFAULT_STEPS_IDX
+        self._train_max_steps: int = _STEPS_CYCLE[_DEFAULT_STEPS_IDX]
+        self._max_steps_input: str = str(self._train_max_steps)
+        self._max_steps_select_all: bool = False
         self.train_batch_seq_idx: int = 0
         self.train_use_qsa: bool = False
         self.train_use_ple: bool = False
@@ -144,7 +157,16 @@ class TuiApp:
 
     @property
     def train_max_steps(self) -> int:
-        return _STEPS_CYCLE[self.train_max_steps_idx]
+        return self._train_max_steps
+
+    @train_max_steps.setter
+    def train_max_steps(self, value: int) -> None:
+        self._train_max_steps = value
+        self._max_steps_input = str(value)
+        if value in _STEPS_CYCLE:
+            self.train_max_steps_idx = _STEPS_CYCLE.index(value)
+        if not self.is_running_job:
+            self.live_step = None
 
     @property
     def train_batch_size(self) -> int:
@@ -257,6 +279,45 @@ class TuiApp:
     def _handle_edit_key(self, code: str) -> None:
         field = self.editing_field
         assert field is not None
+        if field == "max_steps":
+            if code == "Esc":
+                self._max_steps_input = str(self.train_max_steps)
+                self._max_steps_select_all = False
+                self.editing_field = None
+                self.status_message = f"Cancelled Max Steps edit (kept {self.train_max_steps})."
+                return
+            if code == "Enter":
+                raw_value = self._max_steps_input
+                self._max_steps_select_all = False
+                self.editing_field = None
+                try:
+                    parsed_steps = parse_positive_steps(raw_value)
+                except ValueError:
+                    self._max_steps_input = str(self.train_max_steps)
+                    self.status_message = f"Invalid Max Steps {raw_value!r}: enter a positive integer (>= 1); kept {self.train_max_steps}."
+                    return
+                self.train_max_steps = parsed_steps
+                self.status_message = f"Max steps set to {self.train_max_steps}"
+                return
+            if code == "Backspace":
+                self._max_steps_select_all = False
+                self._max_steps_input = self._max_steps_input[:-1]
+                return
+            if code in (" ", "Space"):
+                if self._max_steps_select_all:
+                    self._max_steps_input = " "
+                    self._max_steps_select_all = False
+                else:
+                    self._max_steps_input += " "
+                return
+            if len(code) == 1 and code.isprintable():
+                if self._max_steps_select_all:
+                    self._max_steps_input = code
+                    self._max_steps_select_all = False
+                else:
+                    self._max_steps_input += code
+            return
+
         if code in ("Enter", "Esc"):
             if field == "slug" and not self.train_slug.strip():
                 self._slug_customized = False
@@ -300,12 +361,16 @@ class TuiApp:
             elif row == 3:
                 self.train_dataset = None
                 self.status_message = "Reset Dataset to automatic stage default."
+            elif row == 4:
+                self.train_max_steps_idx = _DEFAULT_STEPS_IDX
+                self.train_max_steps = _STEPS_CYCLE[_DEFAULT_STEPS_IDX]
+                self.status_message = f"Reset Max Steps to default ({self.train_max_steps})."
             elif row == 9:
                 self._slug_customized = False
                 self._sync_default_slug()
                 self.status_message = f"Reset Run Slug to {self.train_slug!r}."
             else:
-                self.status_message = "Tip: Press Space to cycle values, Enter on Run Slug to edit, or q to quit."
+                self.status_message = "Tip: Press Space to cycle values, Enter on Max Steps or Run Slug to edit, or q to quit."
         elif self.active_tab == 1:
             row = self.cursors[1]
             if row == 0:
@@ -341,10 +406,14 @@ class TuiApp:
             self.train_stage = _STAGE_CYCLE[(_STAGE_CYCLE.index(self.train_stage) + 1) % len(_STAGE_CYCLE)]
             self.train_dataset = None
             self._sync_default_slug()
+            if not self.is_running_job:
+                self.live_step = None
             self.status_message = f"Selected training stage: {self.train_stage.upper()}"
         elif row == 1:
             self.train_preset = _PRESET_CYCLE[(_PRESET_CYCLE.index(self.train_preset) + 1) % len(_PRESET_CYCLE)]
             self._sync_default_slug()
+            if not self.is_running_job:
+                self.live_step = None
             self.status_message = f"Selected model preset: {self.train_preset}"
         elif row == 2:
             self.refresh_workspace()
@@ -360,8 +429,19 @@ class TuiApp:
             label = "(default)" if self.train_dataset is None else self.train_dataset.name
             self.status_message = f"Dataset set to {label}"
         elif row == 4:
-            self.train_max_steps_idx = (self.train_max_steps_idx + 1) % len(_STEPS_CYCLE)
-            self.status_message = f"Max steps set to {self.train_max_steps}"
+            if is_enter:
+                self.editing_field = "max_steps"
+                self._max_steps_input = str(self.train_max_steps)
+                self._max_steps_select_all = True
+                self.status_message = "Editing Max Steps: type a positive integer, Backspace to delete, Enter to confirm."
+            else:
+                if self.train_max_steps in _STEPS_CYCLE:
+                    next_idx = (_STEPS_CYCLE.index(self.train_max_steps) + 1) % len(_STEPS_CYCLE)
+                else:
+                    next_idx = next((idx for idx, val in enumerate(_STEPS_CYCLE) if val > self.train_max_steps), 0)
+                self.train_max_steps_idx = next_idx
+                self.train_max_steps = _STEPS_CYCLE[next_idx]
+                self.status_message = f"Max steps set to {self.train_max_steps}"
         elif row == 5:
             self.train_batch_seq_idx = (self.train_batch_seq_idx + 1) % len(_BATCH_SEQ_CYCLE)
             self.status_message = f"Batch x Seq set to {self.train_batch_size} x {self.train_seq_len}"
@@ -431,6 +511,8 @@ class TuiApp:
         self.train_stage = selected.stage_hint
         self.train_dataset = selected.path
         self._sync_default_slug()
+        if not self.is_running_job:
+            self.live_step = None
         if is_enter:
             self.active_tab = 0
             self.status_message = f"Pinned {selected.path.name} (stage={self.train_stage}) on Train tab."
@@ -439,21 +521,26 @@ class TuiApp:
 
     def execute_training_run(self, *, redraw: Callable[[], None] | None = None) -> RunPaths | None:
         stage_default_lr: dict[TrainStage, float] = {"pretrain": 3e-4, "sft": 2e-4, "dpo": 1e-4}
-        config = TrainConfig(
-            stage=self.train_stage,
-            preset=self.train_preset,
-            slug=self.train_slug,
-            dataset_path=self.train_dataset,
-            base_run=self.train_base_run,
-            batch_size=self.train_batch_size,
-            seq_len=self.train_seq_len,
-            max_steps=self.train_max_steps,
-            learning_rate=stage_default_lr[self.train_stage],
-            device=self.device_override,
-            use_qsa=self.train_use_qsa,
-            use_ngram_ple=self.train_use_ple,
-            use_mtp=self.train_use_mtp,
-        )
+        try:
+            config = TrainConfig(
+                stage=self.train_stage,
+                preset=self.train_preset,
+                slug=self.train_slug,
+                dataset_path=self.train_dataset,
+                base_run=self.train_base_run,
+                batch_size=self.train_batch_size,
+                seq_len=self.train_seq_len,
+                max_steps=self.train_max_steps,
+                learning_rate=stage_default_lr[self.train_stage],
+                device=self.device_override,
+                use_qsa=self.train_use_qsa,
+                use_ngram_ple=self.train_use_ple,
+                use_mtp=self.train_use_mtp,
+            )
+        except ValueError as exc:
+            self.status_message = f"Training error: {exc}"
+            self.train_log_lines.append(f"ERROR: {exc}")
+            return None
 
         self.is_running_job = True
         self.live_losses = []
@@ -487,10 +574,12 @@ class TuiApp:
             return None
 
         self.is_running_job = False
+        completed_steps = len(self.live_losses)
+        self.live_step = (completed_steps, config.max_steps)
         self.refresh_workspace()
         self.prompt_run_selector = run_paths.run_id
-        self.train_log_lines.append(f"Saved {run_paths.run_id} ({config.stage}) -> {run_paths.results_dir.name}/*.png")
-        self.status_message = f"Completed {run_paths.run_id}! Snapshot & matplotlib PNGs saved."
+        self.train_log_lines.append(f"Saved {run_paths.run_id} ({config.stage}, {completed_steps} steps) -> {run_paths.results_dir.name}/*.png")
+        self.status_message = f"Completed {run_paths.run_id} ({completed_steps}/{config.max_steps} steps)! Snapshot & matplotlib PNGs saved."
         return run_paths
 
     def execute_prompt_generation(self, *, redraw: Callable[[], None] | None = None) -> GenerationResult | None:
@@ -575,7 +664,10 @@ class TuiApp:
         else:
             self._render_datasets_tab(frame, left_area, right_area)
 
-        if self.editing_field is not None:
+        if self.editing_field == "max_steps":
+            legend = "[EDITING STEPS] Type positive integer | [Backspace] Delete | [Enter] Confirm | [Esc] Cancel | [Ctrl-C] Interrupt"
+            status_style = Style().fg(Color.yellow())
+        elif self.editing_field is not None:
             legend = "[EDITING] Type text | [Space] Space | [Backspace] Delete | [Enter] Confirm | [Ctrl-C] Interrupt"
             status_style = Style().fg(Color.yellow())
         else:
@@ -588,13 +680,14 @@ class TuiApp:
     def _render_train_tab(self, frame: FrameRenderer, left_area: Rect, right_area: Rect) -> None:
         base_label = "(auto: latest)" if self.train_base_run is None else self.train_base_run
         ds_label = f"(default {self.train_stage})" if self.train_dataset is None else self.train_dataset.name
+        steps_label = f"{self._max_steps_input}_" if self.editing_field == "max_steps" else str(self.train_max_steps)
         slug_cursor = "_" if self.editing_field == "slug" else ""
         items = [
             ListItem(f"Stage            : {self.train_stage.upper()}"),
             ListItem(f"Model Preset     : {self.train_preset}"),
             ListItem(f"Base Snapshot    : {base_label}"),
             ListItem(f"Dataset          : {ds_label}"),
-            ListItem(f"Max Steps        : {self.train_max_steps}"),
+            ListItem(f"Max Steps        : {steps_label}"),
             ListItem(f"Batch x Seq Len  : {self.train_batch_size} x {self.train_seq_len}"),
             ListItem(f"Qwen Sparse QSA  : [{'x' if self.train_use_qsa else ' '}]"),
             ListItem(f"N-gram PLE Table : [{'x' if self.train_use_ple else ' '}]"),

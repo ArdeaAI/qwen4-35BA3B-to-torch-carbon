@@ -2,9 +2,16 @@
 
 from __future__ import annotations
 
+import fcntl
+import json
 import os
 import pty
+import select
+import struct
+import subprocess
+import sys
 import termios
+import time
 from pathlib import Path
 
 import pytest
@@ -210,3 +217,144 @@ def test_posix_isig_restoration_and_cli_validation(tmp_path: Path) -> None:
         os.close(master_fd)
 
     assert app_main(["--workspace", str(tmp_path), "--inline-height", "4"]) == 1
+
+
+def test_tui_arbitrary_step_entry_validation_and_all_stages(tmp_path: Path) -> None:
+    workspace = WorkspacePaths.from_root(tmp_path)
+    app = TuiApp(workspace, device_override="cpu")
+
+    # Default TUI Max Steps is 60
+    assert app.train_max_steps == 60
+    while app.cursors[0] != 4:
+        app.handle_key_code("Down")
+
+    # Enter edit mode and type off-menu positive integer 37 directly (replaces initial selection)
+    app.handle_key_code("Enter")
+    assert app.editing_field == "max_steps"
+    app.handle_key_code("3")
+    app.handle_key_code("7")
+    app.handle_key_code("Enter")
+    assert app.editing_field is None
+    assert app.train_max_steps == 37
+    assert "37" in app.status_message
+
+    # Esc cancels an in-progress edit without clobbering 37
+    app.handle_key_code("Enter")
+    app.handle_key_code("9")
+    app.handle_key_code("9")
+    app.handle_key_code("Esc")
+    assert app.editing_field is None
+    assert app.train_max_steps == 37
+
+    # Backspace editing inside edit mode also works
+    app.handle_key_code("Enter")
+    app.handle_key_code("Backspace")
+    app.handle_key_code("1")
+    app.handle_key_code("Enter")
+    assert app.train_max_steps == 31
+
+    # Invalid inputs (0, -5, abc, 3.5, empty) are rejected and preserve 31
+    for bad_seq in (
+        ("0",),
+        ("-", "5"),
+        ("a", "b", "c"),
+        ("3", ".", "5"),
+        ("Backspace", "Backspace"),
+    ):
+        app.handle_key_code("Enter")
+        for key in bad_seq:
+            app.handle_key_code(key)
+        app.handle_key_code("Enter")
+        assert app.editing_field is None
+        assert app.train_max_steps == 31
+        assert "Invalid Max Steps" in app.status_message
+
+    # Backspace outside edit mode on row 4 resets Max Steps to TUI default 60
+    app.handle_key_code("Backspace")
+    assert app.train_max_steps == 60
+
+    # Run all three stages (pretrain -> sft -> dpo) through TUI keys with off-menu step count 7
+    for stage_idx, expected_stage in enumerate(("pretrain", "sft", "dpo")):
+        while app.cursors[0] != 0:
+            app.handle_key_code("Up")
+        if stage_idx > 0:
+            app.handle_key_code(" ")
+        assert app.train_stage == expected_stage
+
+        while app.cursors[0] != 4:
+            app.handle_key_code("Down")
+        app.handle_key_code("Enter")
+        app.handle_key_code("7")
+        app.handle_key_code("Enter")
+        assert app.train_max_steps == 7
+        assert app.live_step is None
+
+        observed_steps: list[tuple[int, int] | None] = []
+
+        def _capture_redraw() -> None:
+            observed_steps.append(app.live_step)
+
+        while app.cursors[0] != 10:
+            app.handle_key_code("Down")
+        app.handle_key_code("Enter", redraw=_capture_redraw)
+
+        assert observed_steps[0] == (0, 7)
+        assert observed_steps[-1] == (7, 7)
+        assert app.live_step == (7, 7)
+        assert "7/7 steps" in app.status_message
+
+        latest = workspace.resolve_run("latest")
+        meta = json.loads(latest.metadata_path.read_text(encoding="utf-8"))
+        assert meta["stage"] == expected_stage
+        assert meta["completed_steps"] == 7
+        assert meta["train_config"]["max_steps"] == 7
+
+
+def test_tui_pty_renders_selected_custom_steps_before_start_and_validation_error(tmp_path: Path) -> None:
+    master_fd, slave_fd = pty.openpty()
+    fcntl.ioctl(slave_fd, termios.TIOCSWINSZ, struct.pack("HHHH", 28, 110, 0, 0))
+    app_proc = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            f"import sys; from qwentorch.cli import app_main; sys.exit(app_main(['--workspace', {str(tmp_path)!r}]))",
+        ],
+        stdin=slave_fd,
+        stdout=slave_fd,
+        stderr=subprocess.PIPE,
+        close_fds=True,
+    )
+    os.close(slave_fd)
+
+    captured = bytearray()
+    sent = False
+    deadline = time.time() + 6.0
+    try:
+        while time.time() < deadline and app_proc.poll() is None:
+            ready, _, _ = select.select([master_fd], [], [], 0.05)
+            if ready:
+                chunk = os.read(master_fd, 8192)
+                captured.extend(chunk)
+                if b"\x1b[6n" in chunk:
+                    os.write(master_fd, b"\x1b[1;1R")
+                    if not sent:
+                        time.sleep(0.08)
+                        # Move Down x4 to Max Steps, Enter, type 37, Enter; switch Right/Left so Gauge redraws in full
+                        os.write(master_fd, b"\x1b[B\x1b[B\x1b[B\x1b[B\r37\r")
+                        time.sleep(0.12)
+                        os.write(master_fd, b"\x1b[C\x1b[D")
+                        time.sleep(0.12)
+                        os.write(master_fd, b"\r0\r")
+                        time.sleep(0.12)
+                        os.write(master_fd, b"q")
+                        sent = True
+        rc = app_proc.wait(timeout=5)
+    finally:
+        os.close(master_fd)
+
+    assert rc == 0
+    rendered_text = captured.decode("utf-8", errors="replace")
+    assert "Step 0/60 (0%)" in rendered_text
+    assert "Max steps set to 37" in rendered_text
+    assert "Step 0/37 (0%)" in rendered_text
+    assert "Invalid Max Steps '0'" in rendered_text

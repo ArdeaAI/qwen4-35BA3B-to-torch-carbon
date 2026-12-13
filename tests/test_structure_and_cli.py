@@ -17,7 +17,8 @@ from qwentorch import (
     resolve_device,
     sanitize_slug,
 )
-from qwentorch.cli import app_main, prompt_main, train_main
+from qwentorch.cli import app_main, build_train_parser, prompt_main, train_main
+from qwentorch.config import parse_positive_steps
 
 
 def test_qwen4_35b_a3b_canonical_hybrid_schedule() -> None:
@@ -70,11 +71,51 @@ def test_config_rejects_invalid_invariants() -> None:
 
 
 def test_train_and_generation_config_validation() -> None:
+    assert TrainConfig().max_steps == 200
+    assert parse_positive_steps("37") == 37
+    assert parse_positive_steps("  1 ") == 1
+
+    for bad_raw in ("", "   ", "0", "-5", "+0", "abc", "3.5"):
+        with pytest.raises(ValueError, match="positive integer"):
+            parse_positive_steps(bad_raw)
+
+    for bad_steps in (0, -1, -37, True):
+        with pytest.raises(ValueError, match="positive"):
+            TrainConfig(max_steps=bad_steps)
+
     with pytest.raises(ValueError, match="positive"):
         TrainConfig(batch_size=0)
 
     with pytest.raises(ValueError, match="non-empty"):
         GenerationConfig(prompt="")
+
+
+def test_cli_train_step_defaults_overrides_and_invalid_inputs(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    parser = build_train_parser()
+    for stage in ("pretrain", "sft", "dpo"):
+        default_args = parser.parse_args(["--stage", stage])
+        assert default_args.max_steps == 200
+        custom_args = parser.parse_args(["--stage", stage, "--max-steps", "37"])
+        assert custom_args.max_steps == 37
+
+    workspace = WorkspacePaths.from_root(tmp_path)
+    for stage in ("pretrain", "sft", "dpo"):
+        for bad_numeric in ("0", "-7"):
+            rc = train_main(["--workspace", str(tmp_path), "--stage", stage, "--max-steps", bad_numeric])
+            assert rc == 1
+            err = capsys.readouterr().err
+            assert "max_steps must be a positive integer" in err
+
+        for bad_token in ("abc", "3.5"):
+            with pytest.raises(SystemExit) as exc_info:
+                train_main(["--workspace", str(tmp_path), "--stage", stage, "--max-steps", bad_token])
+            assert exc_info.value.code == 2
+            capsys.readouterr()
+
+    assert workspace.list_runs() == []
 
 
 def test_resolve_device_explicit_and_failure_modes() -> None:

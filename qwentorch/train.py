@@ -207,7 +207,8 @@ def run_training(
         parent_note = "" if parent_run_id is None else f" base={parent_run_id}"
         print(
             f"[train] run={run_paths.run_id} stage={config.stage}{parent_note} device={device} "
-            f"params={param_summary['grand_total_params']:,} tokens={total_dataset_tokens:,} items={num_examples}"
+            f"steps={config.max_steps} params={param_summary['grand_total_params']:,} "
+            f"tokens={total_dataset_tokens:,} items={num_examples}"
         )
 
     cumulative_expert_counts = torch.zeros(
@@ -216,6 +217,7 @@ def run_training(
         dtype=torch.long,
     )
     metrics_history: list[StepMetrics] = []
+    completed_steps = 0
     log_interval = max(1, config.max_steps // 10)
     run_start = time.perf_counter()
 
@@ -292,6 +294,7 @@ def run_training(
         step_loss.backward()
         grad_norm_tensor = torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
         optimizer.step()
+        completed_steps += 1
 
         step_elapsed = max(time.perf_counter() - step_start, 1e-9)
         total_elapsed = time.perf_counter() - run_start
@@ -366,6 +369,6 @@ def run_training(
     )
 
     if not quiet:
-        print(f"[train] snapshot saved -> {run_paths.model_dir}")
+        print(f"[train] snapshot saved ({completed_steps}/{config.max_steps} steps) -> {run_paths.model_dir}")
         print(f"[train] diagnostics saved -> {run_paths.results_dir}")
     return run_paths

@@ -389,6 +389,20 @@ class Qwen4Config:
 Qwen4TextConfig = Qwen4Config
 
 
+def parse_positive_steps(raw: str) -> int:
+    """Parse and validate a positive integer optimizer step count."""
+    cleaned = raw.strip()
+    if not cleaned or not cleaned.isascii():
+        raise ValueError(f"max_steps must be a positive integer (>= 1), got {raw!r}.")
+    sign_stripped = cleaned[1:] if cleaned[0] in ("+", "-") else cleaned
+    if not sign_stripped.isdigit():
+        raise ValueError(f"max_steps must be a positive integer (>= 1), got {raw!r}.")
+    value = int(cleaned, 10)
+    if value <= 0:
+        raise ValueError(f"max_steps must be a positive integer (>= 1), got {value}.")
+    return value
+
+
 @dataclass(frozen=True, slots=True)
 class TrainConfig:
     """Parameters governing a pre-training or post-training run."""
@@ -413,8 +427,12 @@ class TrainConfig:
     def __post_init__(self) -> None:
         if self.stage not in ("pretrain", "sft", "dpo"):
             raise ValueError(f"Unsupported training stage: {self.stage!r}")
-        if self.batch_size <= 0 or self.seq_len <= 0 or self.max_steps <= 0:
+        if isinstance(self.batch_size, bool) or not isinstance(self.batch_size, int) or self.batch_size <= 0:
             raise ValueError("batch_size, seq_len, and max_steps must be positive.")
+        if isinstance(self.seq_len, bool) or not isinstance(self.seq_len, int) or self.seq_len <= 0:
+            raise ValueError("batch_size, seq_len, and max_steps must be positive.")
+        if isinstance(self.max_steps, bool) or not isinstance(self.max_steps, int) or self.max_steps <= 0:
+            raise ValueError(f"max_steps must be a positive integer (>= 1), got {self.max_steps!r}.")
         if self.learning_rate <= 0.0:
             raise ValueError("learning_rate must be positive.")
         if self.dpo_beta <= 0.0:

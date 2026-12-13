@@ -315,3 +315,102 @@ def test_full_pretrain_sft_dpo_pipeline_lineage_charts_and_alignment(tmp_path: P
     assert aligned.stage == "dpo"
     assert aligned.mode_used == "chat"
     assert "Recurrent alpha decay" in aligned.rendered_output
+
+
+def test_exact_37_optimizer_updates_across_multi_epoch_and_partial_epoch_for_all_stages(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    workspace = WorkspacePaths.from_root(tmp_path)
+    workspace.ensure_base_dirs()
+
+    # Tiny pretrain text yielding < 37 batches per epoch and non-divisible batch count per epoch
+    pretrain_file = workspace.pretrain_datasets_dir / "tiny_37.txt"
+    pretrain_file.write_text(
+        ("Qwen4 Gated DeltaNet and Sparse MoE perform exact step-counted updates.\n" * 6),
+        encoding="utf-8",
+    )
+
+    # 3 SFT examples with batch_size=2 -> 2 batches/epoch; 37 steps = 18 epochs + 1 partial-epoch batch
+    sft_file = workspace.posttrain_datasets_dir / "tiny_37_sft.jsonl"
+    sft_rows = [
+        {"prompt": "Q1?", "response": "DeltaNet state."},
+        {"prompt": "Q2?", "response": "Sparse MoE router."},
+        {"prompt": "Q3?", "response": "Partial RoPE angles."},
+    ]
+    sft_file.write_text("\n".join(json.dumps(r) for r in sft_rows) + "\n", encoding="utf-8")
+
+    # 5 DPO pairs with batch_size=2 -> 3 batches/epoch; 37 steps = 12 epochs + 1 partial-epoch batch
+    dpo_file = workspace.posttrain_datasets_dir / "tiny_37_dpo.jsonl"
+    dpo_rows = [{"prompt": f"Prompt {idx}?", "chosen": "Concise answer.", "rejected": "Unaligned rambling notes."} for idx in range(5)]
+    dpo_file.write_text("\n".join(json.dumps(r) for r in dpo_rows) + "\n", encoding="utf-8")
+
+    orig_adamw_step = torch.optim.AdamW.step
+    step_call_counts: list[int] = []
+
+    for stage, dataset_file in (
+        ("pretrain", pretrain_file),
+        ("sft", sft_file),
+        ("dpo", dpo_file),
+    ):
+        calls = 0
+
+        def _counted_step(self: torch.optim.AdamW, closure: object = None) -> object:
+            nonlocal calls
+            calls += 1
+            if closure is None:
+                return orig_adamw_step(self)
+            return orig_adamw_step(self, closure)  # type: ignore[arg-type]
+
+        monkeypatch.setattr(torch.optim.AdamW, "step", _counted_step)
+        capsys.readouterr()
+
+        rc = train_main(
+            [
+                "--workspace",
+                str(tmp_path),
+                "--stage",
+                stage,
+                "--preset",
+                "nano",
+                "--slug",
+                f"{stage}-37",
+                "--dataset",
+                str(dataset_file),
+                "--batch-size",
+                "2",
+                "--seq-len",
+                "24",
+                "--max-steps",
+                "37",
+                "--device",
+                "cpu",
+            ]
+        )
+        assert rc == 0
+        assert calls == 37
+        step_call_counts.append(calls)
+
+        out = capsys.readouterr().out
+        out_lines = [line for line in out.splitlines() if line.strip()]
+        assert "steps=37" in out_lines[0]
+        assert any("step   37/37" in line for line in out_lines)
+        assert any("snapshot saved (37/37 steps)" in line for line in out_lines)
+
+        latest = workspace.resolve_run("latest")
+        assert latest.run_id.endswith(f"-{stage}-37")
+        meta = json.loads(latest.metadata_path.read_text(encoding="utf-8"))
+        summary = json.loads(latest.summary_path.read_text(encoding="utf-8"))
+        metrics = [json.loads(line) for line in latest.metrics_path.read_text(encoding="utf-8").splitlines()]
+
+        assert meta["completed_steps"] == 37
+        assert meta["train_config"]["max_steps"] == 37
+        assert summary["completed_steps"] == 37
+        assert len(metrics) == 37
+        assert [m["step"] for m in metrics] == list(range(1, 38))
+
+        loaded = load_run_snapshot(latest, device="cpu")
+        assert loaded.metadata["completed_steps"] == 37
+
+    assert step_call_counts == [37, 37, 37]
