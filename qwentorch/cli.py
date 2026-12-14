@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from qwentorch.artifacts import WorkspacePaths
-from qwentorch.config import GenerationConfig, PresetName, PromptMode, TrainConfig, TrainStage
+from qwentorch.config import DELTA_ADDRESSING_MODES, GenerationConfig, PresetName, PromptMode, TrainConfig, TrainStage
 from qwentorch.generate import run_prompt_detailed
 from qwentorch.train import run_training
 from qwentorch.tui import run_tui
@@ -46,6 +46,14 @@ def build_train_parser() -> argparse.ArgumentParser:
     parser.add_argument("--use-qsa", action="store_true", help="Enable Qwen Sparse Attention block indexer.")
     parser.add_argument("--use-ngram-ple", action="store_true", help="Enable Per-Layer N-gram Embeddings.")
     parser.add_argument("--use-mtp", action="store_true", help="Enable Multi-Token Prediction head.")
+    parser.add_argument(
+        "--delta-addressing",
+        choices=DELTA_ADDRESSING_MODES,
+        default="standard",
+        help="GatedDeltaNet recurrent write addressing mode (default: standard; opt-in: koda, centered_qk, koda_sham).",
+    )
+    parser.add_argument("--koda-gamma", type=float, default=1.0, help="KODA nullspace deflection strength in [0, 1].")
+    parser.add_argument("--koda-ridge", type=float, default=0.25, help="KODA scale-invariant Tikhonov ridge damping (> 0).")
     parser.add_argument("--workspace", type=Path, default=None, help="Workspace root override.")
     return parser
 
@@ -102,6 +110,9 @@ def train_main(argv: Sequence[str] | None = None) -> int:
             use_qsa=args.use_qsa,
             use_ngram_ple=args.use_ngram_ple,
             use_mtp=args.use_mtp,
+            delta_addressing=args.delta_addressing,
+            koda_gamma=args.koda_gamma,
+            koda_ridge=args.koda_ridge,
         )
         workspace = WorkspacePaths.from_root(args.workspace)
         workspace.ensure_base_dirs()

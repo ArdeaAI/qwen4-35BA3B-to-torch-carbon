@@ -144,6 +144,9 @@ def run_training(
                 use_qsa=config.use_qsa,
                 use_ngram_ple=config.use_ngram_ple,
                 use_mtp=config.use_mtp,
+                delta_addressing=config.delta_addressing,
+                koda_gamma=config.koda_gamma,
+                koda_ridge=config.koda_ridge,
             )
             tokenizer = Qwen4Tokenizer.train_from_files(source_files, vocab_size=model_config.vocab_size)
             model = Qwen4ForCausalLM(model_config).to(device)

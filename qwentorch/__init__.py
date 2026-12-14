@@ -10,7 +10,24 @@ from qwentorch.artifacts import (
     sanitize_slug,
     save_run_snapshot,
 )
-from qwentorch.config import GenerationConfig, Qwen4Config, Qwen4TextConfig, Qwen4VisionConfig, TrainConfig, resolve_device
+from qwentorch.config import (
+    DELTA_ADDRESSING_MODES,
+    DeltaAddressingMode,
+    GenerationConfig,
+    Qwen4Config,
+    Qwen4TextConfig,
+    Qwen4VisionConfig,
+    TrainConfig,
+    resolve_device,
+)
+from qwentorch.deltanet import (
+    DeltaNetCache,
+    GatedDeltaNet,
+    center_and_normalize_qk,
+    compute_oblique_write_key,
+    compute_state_effective_rank,
+    compute_step_interference_ratio,
+)
 from qwentorch.generate import GenerationResult, generate_from_loaded, run_prompt, run_prompt_detailed, sample_next_token
 from qwentorch.model import Qwen4DecoderLayer, Qwen4ForCausalLM, Qwen4HybridCache, Qwen4ModelOutput
 from qwentorch.tokenizer import Qwen4Tokenizer
@@ -19,6 +36,10 @@ from qwentorch.vision import Qwen4VisionTransformer
 __version__ = "0.1.0"
 
 __all__ = [
+    "DELTA_ADDRESSING_MODES",
+    "DeltaAddressingMode",
+    "DeltaNetCache",
+    "GatedDeltaNet",
     "GenerationConfig",
     "GenerationResult",
     "LoadedSnapshot",
@@ -36,6 +57,10 @@ __all__ = [
     "TrainConfig",
     "WorkspacePaths",
     "__version__",
+    "center_and_normalize_qk",
+    "compute_oblique_write_key",
+    "compute_state_effective_rank",
+    "compute_step_interference_ratio",
     "format_run_id",
     "generate_from_loaded",
     "load_run_snapshot",

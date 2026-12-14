@@ -10,9 +10,12 @@ from typing import Any, Literal
 import torch
 
 LayerType = Literal["linear_attention", "full_attention"]
+DeltaAddressingMode = Literal["standard", "koda", "centered_qk", "koda_sham"]
 PresetName = Literal["qwen4_35b_a3b", "small", "nano"]
 TrainStage = Literal["pretrain", "sft", "dpo"]
 PromptMode = Literal["auto", "raw", "chat"]
+
+DELTA_ADDRESSING_MODES: tuple[DeltaAddressingMode, ...] = ("standard", "koda", "centered_qk", "koda_sham")
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,6 +147,9 @@ class Qwen4Config:
     linear_key_head_dim: int = 128
     linear_value_head_dim: int = 128
     linear_conv_kernel_dim: int = 4
+    delta_addressing: DeltaAddressingMode = "standard"
+    koda_gamma: float = 1.0
+    koda_ridge: float = 0.25
 
     # Routed + Shared Mixture-of-Experts
     num_experts: int = 256
@@ -205,6 +211,14 @@ class Qwen4Config:
             raise ValueError("linear_num_value_heads must be divisible by linear_num_key_heads.")
         if self.linear_key_head_dim <= 0 or self.linear_value_head_dim <= 0 or self.linear_conv_kernel_dim <= 0:
             raise ValueError("Linear attention head dimensions and conv kernel size must be positive.")
+        if self.delta_addressing not in DELTA_ADDRESSING_MODES:
+            raise ValueError(f"Unsupported delta_addressing mode: {self.delta_addressing!r}")
+        if not math.isfinite(self.koda_gamma) or not (0.0 <= self.koda_gamma <= 1.0):
+            raise ValueError("koda_gamma must lie in [0.0, 1.0].")
+        if not math.isfinite(self.koda_ridge) or self.koda_ridge <= 0.0:
+            raise ValueError("koda_ridge must be positive.")
+        if self.delta_addressing == "koda_sham" and self.linear_key_head_dim % 2 != 0:
+            raise ValueError("koda_sham requires an even linear_key_head_dim.")
         if self.num_experts < 1 or not (1 <= self.num_experts_per_tok <= self.num_experts):
             raise ValueError("num_experts_per_tok must satisfy 1 <= num_experts_per_tok <= num_experts.")
         if self.moe_intermediate_size <= 0 or self.shared_expert_intermediate_size <= 0:
@@ -263,6 +277,9 @@ class Qwen4Config:
         use_qsa: bool = False,
         use_ngram_ple: bool = False,
         use_mtp: bool = False,
+        delta_addressing: DeltaAddressingMode = "standard",
+        koda_gamma: float = 1.0,
+        koda_ridge: float = 0.25,
     ) -> Qwen4Config:
         """Canonical 40-layer, 256-expert Qwen4-35B-A3B topology with optional sidecars."""
         return cls(
@@ -270,6 +287,9 @@ class Qwen4Config:
             use_qsa=use_qsa,
             use_ngram_ple=use_ngram_ple,
             use_mtp=use_mtp,
+            delta_addressing=delta_addressing,
+            koda_gamma=koda_gamma,
+            koda_ridge=koda_ridge,
             vision_config=Qwen4VisionConfig.qwen4_35b_a3b(out_hidden_size=2048),
         )
 
@@ -282,6 +302,9 @@ class Qwen4Config:
         use_qsa: bool = False,
         use_ngram_ple: bool = False,
         use_mtp: bool = False,
+        delta_addressing: DeltaAddressingMode = "standard",
+        koda_gamma: float = 1.0,
+        koda_ridge: float = 0.25,
     ) -> Qwen4Config:
         """12-layer (3x 4-layer hybrid block) scaled preset for local Apple Silicon MPS training."""
         return cls(
@@ -305,6 +328,9 @@ class Qwen4Config:
             linear_key_head_dim=32,
             linear_value_head_dim=32,
             linear_conv_kernel_dim=4,
+            delta_addressing=delta_addressing,
+            koda_gamma=koda_gamma,
+            koda_ridge=koda_ridge,
             num_experts=16,
             num_experts_per_tok=2,
             moe_intermediate_size=256,
@@ -329,6 +355,9 @@ class Qwen4Config:
         use_qsa: bool = False,
         use_ngram_ple: bool = False,
         use_mtp: bool = False,
+        delta_addressing: DeltaAddressingMode = "standard",
+        koda_gamma: float = 1.0,
+        koda_ridge: float = 0.25,
     ) -> Qwen4Config:
         """4-layer (1x 4-layer hybrid block) scaled preset for fast iteration and unit tests."""
         return cls(
@@ -352,6 +381,9 @@ class Qwen4Config:
             linear_key_head_dim=24,
             linear_value_head_dim=24,
             linear_conv_kernel_dim=4,
+            delta_addressing=delta_addressing,
+            koda_gamma=koda_gamma,
+            koda_ridge=koda_ridge,
             num_experts=8,
             num_experts_per_tok=2,
             moe_intermediate_size=128,
@@ -376,13 +408,40 @@ class Qwen4Config:
         use_qsa: bool = False,
         use_ngram_ple: bool = False,
         use_mtp: bool = False,
+        delta_addressing: DeltaAddressingMode = "standard",
+        koda_gamma: float = 1.0,
+        koda_ridge: float = 0.25,
     ) -> Qwen4Config:
         if preset == "qwen4_35b_a3b":
-            return cls.qwen4_35b_a3b(use_vision=use_vision, use_qsa=use_qsa, use_ngram_ple=use_ngram_ple, use_mtp=use_mtp)
+            return cls.qwen4_35b_a3b(
+                use_vision=use_vision,
+                use_qsa=use_qsa,
+                use_ngram_ple=use_ngram_ple,
+                use_mtp=use_mtp,
+                delta_addressing=delta_addressing,
+                koda_gamma=koda_gamma,
+                koda_ridge=koda_ridge,
+            )
         if preset == "small":
-            return cls.small(use_vision=use_vision, use_qsa=use_qsa, use_ngram_ple=use_ngram_ple, use_mtp=use_mtp)
+            return cls.small(
+                use_vision=use_vision,
+                use_qsa=use_qsa,
+                use_ngram_ple=use_ngram_ple,
+                use_mtp=use_mtp,
+                delta_addressing=delta_addressing,
+                koda_gamma=koda_gamma,
+                koda_ridge=koda_ridge,
+            )
         if preset == "nano":
-            return cls.nano(use_vision=use_vision, use_qsa=use_qsa, use_ngram_ple=use_ngram_ple, use_mtp=use_mtp)
+            return cls.nano(
+                use_vision=use_vision,
+                use_qsa=use_qsa,
+                use_ngram_ple=use_ngram_ple,
+                use_mtp=use_mtp,
+                delta_addressing=delta_addressing,
+                koda_gamma=koda_gamma,
+                koda_ridge=koda_ridge,
+            )
         raise ValueError(f"Unknown model preset: {preset!r}")
 
 
@@ -423,6 +482,9 @@ class TrainConfig:
     use_qsa: bool = False
     use_ngram_ple: bool = False
     use_mtp: bool = False
+    delta_addressing: DeltaAddressingMode = "standard"
+    koda_gamma: float = 1.0
+    koda_ridge: float = 0.25
 
     def __post_init__(self) -> None:
         if self.stage not in ("pretrain", "sft", "dpo"):
@@ -437,6 +499,12 @@ class TrainConfig:
             raise ValueError("learning_rate must be positive.")
         if self.dpo_beta <= 0.0:
             raise ValueError("dpo_beta must be positive.")
+        if self.delta_addressing not in DELTA_ADDRESSING_MODES:
+            raise ValueError(f"Unsupported delta_addressing mode: {self.delta_addressing!r}")
+        if not math.isfinite(self.koda_gamma) or not (0.0 <= self.koda_gamma <= 1.0):
+            raise ValueError("koda_gamma must lie in [0.0, 1.0].")
+        if not math.isfinite(self.koda_ridge) or self.koda_ridge <= 0.0:
+            raise ValueError("koda_ridge must be positive.")
 
 
 @dataclass(frozen=True, slots=True)
