@@ -1,0 +1,8 @@
+{
+  "repo": "fable52",
+  "base": "20261213_201401-bench-base",
+  "sft": "20261213_205528-bench-sft",
+  "prompt": "Quick check for Gail: Your bag is blue. What color is my bag?",
+  "reply": "blue",
+  "stdout": "models/20261213_205528-bench-sft/step-0000800.pt\nQuick check for Gail: Your bag is blue. What color is my bag?\nblue\n"
+}

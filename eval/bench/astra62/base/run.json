@@ -1,0 +1,38 @@
+{
+  "repo": "astra62",
+  "stage": "base",
+  "steps": 3600,
+  "parent": null,
+  "runs": [
+    "20261213_185633-bench-base"
+  ],
+  "seconds": 338.54,
+  "exit_code": 0,
+  "command": [
+    "train",
+    "--steps",
+    "3600",
+    "--device",
+    "cpu",
+    "--seed",
+    "42",
+    "--dataset",
+    "datasets/mixed.txt",
+    "--preset",
+    "tiny",
+    "--slug",
+    "bench-base",
+    "--batch-size",
+    "8",
+    "--sequence-length",
+    "128"
+  ],
+  "verified": true,
+  "completed": 3600,
+  "checkpoints": [
+    "checkpoint.pt"
+  ],
+  "plots": [
+    "loss.png"
+  ]
+}

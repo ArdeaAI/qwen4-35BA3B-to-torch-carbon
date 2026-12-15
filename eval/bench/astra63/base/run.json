@@ -1,0 +1,36 @@
+{
+  "repo": "astra63",
+  "stage": "base",
+  "steps": 3600,
+  "parent": null,
+  "runs": [
+    "20261213_190255-bench-base"
+  ],
+  "seconds": 566.95,
+  "exit_code": 0,
+  "command": [
+    "train",
+    "--steps",
+    "3600",
+    "--device",
+    "cpu",
+    "--seed",
+    "42",
+    "--dataset",
+    "datasets/mixed.txt",
+    "--name",
+    "bench-base",
+    "--batch-size",
+    "8",
+    "--sequence-length",
+    "128"
+  ],
+  "verified": true,
+  "completed": 3600,
+  "checkpoints": [
+    "epoch-0001.pt"
+  ],
+  "plots": [
+    "training.png"
+  ]
+}

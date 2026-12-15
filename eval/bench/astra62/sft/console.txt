@@ -1,0 +1,5 @@
+Tuning tiny from model/20261213_185633-bench-base/checkpoint.pt for 800 optimizer updates. 2048 training examples, 32 held out. Run 20261213_190212-dialogues-sft
+Epoch 1/1  Step 800/800  mean response loss 1.0002
+Held-out exact matches: base 0/32, tuned 9/32
+Checkpoint model/20261213_190212-dialogues-sft/checkpoint.pt
+Comparison results/20261213_190212-dialogues-sft/comparison.json

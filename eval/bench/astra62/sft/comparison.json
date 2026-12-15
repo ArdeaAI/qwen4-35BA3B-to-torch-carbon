@@ -1,0 +1,455 @@
+{
+  "base_checkpoint": "model/20261213_185633-bench-base/checkpoint.pt",
+  "tuned_run": "20261213_190212-dialogues-sft",
+  "max_new_tokens": 32,
+  "examples": [
+    {
+      "prompt": "Drew read this note. The bus stops at the park. Where should I wait?",
+      "expected": "the park",
+      "base": {
+        "text": "\" The moral of the story the sto",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "the park",
+        "ended_with_eos": true,
+        "exact_match": true
+      }
+    },
+    {
+      "prompt": "Drew read this note. The library opens at eight. When does it open?",
+      "expected": "eight",
+      "base": {
+        "text": " \"I will help you can help you c",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "eight",
+        "ended_with_eos": true,
+        "exact_match": true
+      }
+    },
+    {
+      "prompt": "Gail read this note. The meeting is on Friday. What day is it?",
+      "expected": "Friday",
+      "base": {
+        "text": "\" The box was a little girl name",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "Tuesday",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Gail read this note. Your bag is blue. What color is my bag?",
+      "expected": "blue",
+      "base": {
+        "text": " The moral of the story the stor",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "red",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Kira read this note. The desk is on floor three. Which floor should I visit?",
+      "expected": "three",
+      "base": {
+        "text": "\" The box. They had a small be t",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "three",
+        "ended_with_eos": true,
+        "exact_match": true
+      }
+    },
+    {
+      "prompt": "Eve read this note. The library opens at nine. When does it open?",
+      "expected": "nine",
+      "base": {
+        "text": " \"I will help you can help you c",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "noon",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Iris read this note. Your bag is red. What color is my bag?",
+      "expected": "red",
+      "base": {
+        "text": "\"\nThe moral of the story the sto",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "red",
+        "ended_with_eos": true,
+        "exact_match": true
+      }
+    },
+    {
+      "prompt": "Cleo read this note. Your card is A12. What is my card number?",
+      "expected": "A12",
+      "base": {
+        "text": "\"\nThe sense of the story the sto",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "A25",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Finn read this note. Your drink is coffee. What did I order?",
+      "expected": "coffee",
+      "base": {
+        "text": "\"\nThe moral of the story the sto",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "tea",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Eve read this note. Your drink is tea. What did I order?",
+      "expected": "tea",
+      "base": {
+        "text": "\" The series that the story the ",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "tea",
+        "ended_with_eos": true,
+        "exact_match": true
+      }
+    },
+    {
+      "prompt": "Eve read this note. The bus stops at Oak Street. Where should I wait?",
+      "expected": "Oak Street",
+      "base": {
+        "text": "\" The box was so happy and said,",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "the park",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Drew read this note. Your card is A13. What is my card number?",
+      "expected": "A13",
+      "base": {
+        "text": "\"\nThe series that the story the ",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "A25",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Cleo read this note. The library opens at noon. When does it open?",
+      "expected": "noon",
+      "base": {
+        "text": " \"I will help you want to play w",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "noon",
+        "ended_with_eos": true,
+        "exact_match": true
+      }
+    },
+    {
+      "prompt": "Finn read this note. The meeting is on Tuesday. What day is it?",
+      "expected": "Tuesday",
+      "base": {
+        "text": "\" The box was a little girl name",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "Tuesday",
+        "ended_with_eos": true,
+        "exact_match": true
+      }
+    },
+    {
+      "prompt": "Hugo read this note. The book is on shelf H. Which shelf has it?",
+      "expected": "H",
+      "base": {
+        "text": "\" The moral of the story the sto",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "B",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Gail read this note. The book is on shelf G. Which shelf has it?",
+      "expected": "G",
+      "base": {
+        "text": "\" The box was a small be the bir",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "G",
+        "ended_with_eos": true,
+        "exact_match": true
+      }
+    },
+    {
+      "prompt": "Iris read this note. The meeting is on Monday. What day is it?",
+      "expected": "Monday",
+      "base": {
+        "text": "\" The bird was so happy and said",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "Tuesday",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Cleo read this note. The bus stops at Maple Road. Where should I wait?",
+      "expected": "Maple Road",
+      "base": {
+        "text": "\" The bird was so happy and said",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "the park",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Finn read this note. The bus stops at the station. Where should I wait?",
+      "expected": "the station",
+      "base": {
+        "text": "\" The sea some to help you can h",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "the park",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Hugo read this note. The meeting is on Sunday. What day is it?",
+      "expected": "Sunday",
+      "base": {
+        "text": "\" The box was so happy and said,",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "Tuesday",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Ben read this note. Your card is A11. What is my card number?",
+      "expected": "A11",
+      "base": {
+        "text": "\"\nThe sense of the story the sto",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "A25",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Gail read this note. Your drink is water. What did I order?",
+      "expected": "water",
+      "base": {
+        "text": "\" The moral of the story the sto",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "tea",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Drew read this note. Your drink is milk. What did I order?",
+      "expected": "milk",
+      "base": {
+        "text": "\" The carry the story the story ",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "tea",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Ada read this note. Your card is A10. What is my card number?",
+      "expected": "A10",
+      "base": {
+        "text": "\"\nThe sense of the story the sto",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "A25",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Hugo read this note. The desk is on floor four. Which floor should I visit?",
+      "expected": "four",
+      "base": {
+        "text": "\" The box was a little girl name",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "three",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Jude read this note. Your bag is green. What color is my bag?",
+      "expected": "green",
+      "base": {
+        "text": " They had a small be the best fr",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "red",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Hugo read this note. Your bag is yellow. What color is my bag?",
+      "expected": "yellow",
+      "base": {
+        "text": "\"\nThe moral of the story the sto",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "red",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Iris read this note. The desk is on floor one. Which floor should I visit?",
+      "expected": "one",
+      "base": {
+        "text": "\" The set of the story the story",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "three",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Finn read this note. The book is on shelf F. Which shelf has it?",
+      "expected": "F",
+      "base": {
+        "text": " The moral of the story the stor",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "D",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Eve read this note. The book is on shelf E. Which shelf has it?",
+      "expected": "E",
+      "base": {
+        "text": "\" The series that it was a big t",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "B",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Jude read this note. The desk is on floor two. Which floor should I visit?",
+      "expected": "two",
+      "base": {
+        "text": "\" The moral of the story the sto",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "three",
+        "ended_with_eos": true,
+        "exact_match": false
+      }
+    },
+    {
+      "prompt": "Ben read this note. The library opens at ten. When does it open?",
+      "expected": "ten",
+      "base": {
+        "text": " \"I will help you, \"I will help ",
+        "ended_with_eos": false,
+        "exact_match": false
+      },
+      "tuned": {
+        "text": "ten",
+        "ended_with_eos": true,
+        "exact_match": true
+      }
+    }
+  ]
+}

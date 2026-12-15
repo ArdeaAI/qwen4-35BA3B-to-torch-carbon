@@ -1,0 +1,8 @@
+{
+  "repo": "neon",
+  "base": "20261213_213621-bench-base",
+  "sft": "20261213_215249-bench-sft",
+  "prompt": "Quick check for Gail: Your bag is blue. What color is my bag?",
+  "reply": "blue",
+  "stdout": "User: Quick check for Gail: Your bag is blue. What color is my bag?\nAssistant: blue\n"
+}

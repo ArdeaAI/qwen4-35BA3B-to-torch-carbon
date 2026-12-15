@@ -1,0 +1,14 @@
+[train] run=20261213_200736-bench-sft stage=sft base=20261213_193347-bench-base device=mps steps=800 params=114,293,312 tokens=63,680 items=2048
+[train] step    1/800 | ce=9.4179 ppl=12306.95 aux=2.2733 lr=1.00e-05 grad=24.304 (212 tok/s)
+[train] step   80/800 | ce=0.4135 ppl=   1.51 aux=2.1952 lr=1.97e-04 grad=4.843 (1,069 tok/s)
+[train] step  160/800 | ce=0.0043 ppl=   1.00 aux=2.1248 lr=1.86e-04 grad=0.288 (1,064 tok/s)
+[train] step  240/800 | ce=0.0006 ppl=   1.00 aux=2.0932 lr=1.67e-04 grad=0.041 (1,003 tok/s)
+[train] step  320/800 | ce=0.0002 ppl=   1.00 aux=2.0562 lr=1.42e-04 grad=0.009 (1,119 tok/s)
+[train] step  400/800 | ce=0.2364 ppl=   1.27 aux=2.0931 lr=1.14e-04 grad=3.514 (815 tok/s)
+[train] step  480/800 | ce=0.3310 ppl=   1.39 aux=2.0431 lr=8.50e-05 grad=3.128 (1,057 tok/s)
+[train] step  560/800 | ce=0.0001 ppl=   1.00 aux=2.0186 lr=5.89e-05 grad=0.011 (1,051 tok/s)
+[train] step  640/800 | ce=0.0000 ppl=   1.00 aux=2.0287 lr=3.81e-05 grad=0.009 (1,078 tok/s)
+[train] step  720/800 | ce=0.0865 ppl=   1.09 aux=2.0288 lr=2.46e-05 grad=2.482 (1,001 tok/s)
+[train] step  800/800 | ce=0.0000 ppl=   1.00 aux=2.0294 lr=2.00e-05 grad=0.009 (1,034 tok/s)
+[train] snapshot saved (800/800 steps) -> models/20261213_200736-bench-sft
+[train] diagnostics saved -> results/20261213_200736-bench-sft

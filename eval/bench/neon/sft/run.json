@@ -1,0 +1,42 @@
+{
+  "repo": "neon",
+  "stage": "sft",
+  "steps": 800,
+  "parent": "20261213_213621-bench-base",
+  "runs": [
+    "20261213_215249-bench-sft"
+  ],
+  "seconds": 133.15,
+  "exit_code": 0,
+  "command": [
+    "posttrain",
+    "--steps",
+    "800",
+    "--seq-len",
+    "128",
+    "--batch-size",
+    "4",
+    "--seed",
+    "42",
+    "--device",
+    "mps",
+    "--slug",
+    "bench-sft",
+    "--stage",
+    "sft",
+    "--dataset",
+    "datasets/starter_sft.jsonl",
+    "--base-run",
+    "20261213_213621-bench-base"
+  ],
+  "verified": true,
+  "completed": 800,
+  "checkpoints": [
+    "checkpoint.pt"
+  ],
+  "plots": [
+    "sft_loss_and_dynamics.png",
+    "moe_expert_utilization.png"
+  ],
+  "actual_parent": "20261213_213621-bench-base"
+}

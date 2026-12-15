@@ -1,0 +1,11 @@
+{
+  "seed": 42,
+  "story_revision": "f54c09fd23315a6f9c86f9dc80f725de7d8f9c64",
+  "chat_revision": "5feaf2fd3ffca7c237fc38d1861bc30365d48ffa",
+  "story_bytes": 499999794,
+  "chat_bytes": 499996988,
+  "story_records": 620323,
+  "chat_records": 73077,
+  "sha256": "c04c2f7f0c08a8551dd717a28b87bb6e510c6bc433be80bab56c4432c44b5a7b",
+  "shards": 251
+}

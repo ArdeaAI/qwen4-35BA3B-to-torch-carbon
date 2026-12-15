@@ -1,0 +1,53 @@
+{
+  "repo": "fable52",
+  "stage": "sft",
+  "steps": 800,
+  "parent": "20261213_201401-bench-base",
+  "runs": [
+    "20261213_205528-bench-sft"
+  ],
+  "seconds": 227.28,
+  "exit_code": 0,
+  "command": [
+    "train",
+    "--stage",
+    "posttrain",
+    "--model-config-path",
+    "workstation.json",
+    "--tiny-stories-megabytes",
+    "1000",
+    "--shapes-image-count",
+    "128",
+    "--step-count",
+    "800",
+    "--sequence-length",
+    "128",
+    "--batch-size",
+    "4",
+    "--seed",
+    "42",
+    "--slug",
+    "bench-sft",
+    "--caption-batch-every",
+    "801",
+    "--caption-batch-size",
+    "4",
+    "--validation-batch-count",
+    "8",
+    "--snapshot-every",
+    "800",
+    "--dense-attention-step-count",
+    "0",
+    "--starting-run",
+    "20261213_201401-bench-base"
+  ],
+  "verified": true,
+  "completed": 800,
+  "checkpoints": [
+    "step-0000800.pt"
+  ],
+  "plots": [
+    "training.png"
+  ],
+  "actual_parent": "20261213_201401-bench-base"
+}

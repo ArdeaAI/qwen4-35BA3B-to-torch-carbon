@@ -1,0 +1,12 @@
+20261213_205528-bench-sft  250.5M parameters on mps
+step    100  held-out loss 0.959
+step    200  held-out loss 0.162
+step    300  held-out loss 0.014
+step    400  held-out loss 0.006
+step    500  held-out loss 0.000
+step    600  held-out loss 0.000
+step    700  held-out loss 0.000
+step    800  held-out loss 0.000
+step 800/800 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ loss 0.000  rate 5.0e-05  648 tokens/s 0:03:42 0:00:00
+snapshots  models/20261213_205528-bench-sft
+results    results/20261213_205528-bench-sft

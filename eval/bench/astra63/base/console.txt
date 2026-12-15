@@ -1,0 +1,7 @@
+Total steps  3600
+Tiny decoder on cpu · Next-token scores on the training corpus
+Epoch   0    Steps     0/3600    Loss 5.5730    Accuracy  0.21%
+Epoch   1    Steps  3600/3600    Loss 1.2345    Accuracy 62.53%
+Checkpoints  model/20261213_190255-bench-base
+Metrics      results/20261213_190255-bench-base/run.json
+Graph        results/20261213_190255-bench-base/training.png

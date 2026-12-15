@@ -1,0 +1,8 @@
+{
+  "repo": "astra62",
+  "base": "20261213_185633-bench-base",
+  "sft": "20261213_190212-dialogues-sft",
+  "prompt": "Quick check for Gail: Your bag is blue. What color is my bag?",
+  "reply": "red",
+  "stdout": "Quick check for Gail: Your bag is blue. What color is my bag?red\n"
+}

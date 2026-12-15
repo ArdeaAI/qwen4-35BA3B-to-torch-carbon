@@ -1,0 +1,46 @@
+{
+  "repo": "carbon",
+  "stage": "sft",
+  "steps": 800,
+  "parent": "20261213_193347-bench-base",
+  "runs": [
+    "20261213_200736-bench-sft"
+  ],
+  "seconds": 183.96,
+  "exit_code": 0,
+  "command": [
+    "train",
+    "--workspace",
+    ".",
+    "--dataset",
+    "datasets/posttrain/sft.jsonl",
+    "--preset",
+    "small",
+    "--stage",
+    "sft",
+    "--max-steps",
+    "800",
+    "--seq-len",
+    "128",
+    "--batch-size",
+    "4",
+    "--seed",
+    "42",
+    "--device",
+    "mps",
+    "--slug",
+    "bench-sft",
+    "--base-run",
+    "20261213_193347-bench-base"
+  ],
+  "verified": true,
+  "completed": 800,
+  "checkpoints": [
+    "model.pt"
+  ],
+  "plots": [
+    "training_curves.png",
+    "expert_routing.png"
+  ],
+  "actual_parent": "20261213_193347-bench-base"
+}

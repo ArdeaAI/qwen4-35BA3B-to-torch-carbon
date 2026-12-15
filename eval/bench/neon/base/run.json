@@ -1,0 +1,42 @@
+{
+  "repo": "neon",
+  "stage": "base",
+  "steps": 3600,
+  "parent": null,
+  "runs": [
+    "20261213_213621-bench-base"
+  ],
+  "seconds": 1024.28,
+  "exit_code": 0,
+  "command": [
+    "train",
+    "--steps",
+    "3600",
+    "--seq-len",
+    "128",
+    "--batch-size",
+    "8",
+    "--seed",
+    "42",
+    "--device",
+    "mps",
+    "--slug",
+    "bench-base",
+    "--preset",
+    "small",
+    "--tokenizer",
+    "tiktoken",
+    "--dataset",
+    "datasets/mixed.txt"
+  ],
+  "verified": true,
+  "completed": 3600,
+  "checkpoints": [
+    "checkpoint.pt"
+  ],
+  "plots": [
+    "optimization_dynamics.png",
+    "moe_expert_utilization.png",
+    "loss_and_perplexity.png"
+  ]
+}

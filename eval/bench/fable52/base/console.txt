@@ -1,0 +1,40 @@
+20261213_201401-bench-base  250.5M parameters on mps
+step    100  held-out loss 5.981
+step    200  held-out loss 5.137
+step    300  held-out loss 4.815
+step    400  held-out loss 4.637
+step    500  held-out loss 4.499
+step    600  held-out loss 4.351
+step    700  held-out loss 4.291
+step    800  held-out loss 4.241
+step    900  held-out loss 4.136
+step   1000  held-out loss 4.115
+step   1100  held-out loss 4.032
+step   1200  held-out loss 3.982
+step   1300  held-out loss 3.895
+step   1400  held-out loss 3.896
+step   1500  held-out loss 3.866
+step   1600  held-out loss 3.806
+step   1700  held-out loss 3.800
+step   1800  held-out loss 3.718
+step   1900  held-out loss 3.699
+step   2000  held-out loss 3.654
+step   2100  held-out loss 3.667
+step   2200  held-out loss 3.641
+step   2300  held-out loss 3.617
+step   2400  held-out loss 3.607
+step   2500  held-out loss 3.564
+step   2600  held-out loss 3.558
+step   2700  held-out loss 3.517
+step   2800  held-out loss 3.481
+step   2900  held-out loss 3.476
+step   3000  held-out loss 3.439
+step   3100  held-out loss 3.424
+step   3200  held-out loss 3.405
+step   3300  held-out loss 3.411
+step   3400  held-out loss 3.390
+step   3500  held-out loss 3.388
+step   3600  held-out loss 3.386
+step 3600/3600 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ loss 3.074  rate 2.0e-04  1,500 tokens/s 0:41:20 0:00:00
+snapshots  models/20261213_201401-bench-base
+results    results/20261213_201401-bench-base

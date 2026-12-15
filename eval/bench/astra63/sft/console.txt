@@ -1,0 +1,9 @@
+Total steps  800
+Base checkpoint  model/20261213_190255-bench-base/epoch-0001.pt
+Tiny decoder on cpu · Response and end-token scores
+Epoch   0    Steps     0/800    Loss 6.2962    Accuracy 22.48%
+Epoch   1    Steps   512/800    Loss 0.1099    Accuracy 97.08%
+Epoch   2    Steps   800/800    Loss 0.1023    Accuracy 96.23%
+Checkpoints  model/20261213_191221-bench-sft
+Metrics      results/20261213_191221-bench-sft/run.json
+Graph        results/20261213_191221-bench-sft/training.png

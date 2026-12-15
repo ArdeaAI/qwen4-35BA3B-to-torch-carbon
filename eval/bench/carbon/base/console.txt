@@ -1,0 +1,14 @@
+[train] run=20261213_193347-bench-base stage=pretrain device=mps steps=3600 params=114,293,312 tokens=249,225,817 items=1947077
+[train] step    1/3600 | ce=9.1803 ppl=9703.84 aux=2.0598 lr=1.50e-05 grad=1.509 (783 tok/s)
+[train] step  360/3600 | ce=4.3609 ppl=  78.33 aux=2.0387 lr=2.94e-04 grad=1.360 (3,472 tok/s)
+[train] step  720/3600 | ce=4.2191 ppl=  67.97 aux=2.0419 lr=2.75e-04 grad=1.371 (3,440 tok/s)
+[train] step 1080/3600 | ce=4.0580 ppl=  57.86 aux=2.0486 lr=2.46e-04 grad=1.440 (3,452 tok/s)
+[train] step 1440/3600 | ce=3.7182 ppl=  41.19 aux=2.0539 lr=2.08e-04 grad=1.467 (3,451 tok/s)
+[train] step 1800/3600 | ce=3.6397 ppl=  38.08 aux=2.0682 lr=1.66e-04 grad=1.492 (2,949 tok/s)
+[train] step 2160/3600 | ce=3.3025 ppl=  27.18 aux=2.0542 lr=1.24e-04 grad=1.530 (3,356 tok/s)
+[train] step 2520/3600 | ce=3.3836 ppl=  29.48 aux=2.0355 lr=8.62e-05 grad=1.570 (3,427 tok/s)
+[train] step 2880/3600 | ce=3.1926 ppl=  24.35 aux=2.0489 lr=5.61e-05 grad=1.496 (3,485 tok/s)
+[train] step 3240/3600 | ce=2.8711 ppl=  17.66 aux=2.0551 lr=3.67e-05 grad=1.494 (3,484 tok/s)
+[train] step 3600/3600 | ce=3.5969 ppl=  36.48 aux=2.0295 lr=3.00e-05 grad=1.550 (3,421 tok/s)
+[train] snapshot saved (3600/3600 steps) -> models/20261213_193347-bench-base
+[train] diagnostics saved -> results/20261213_193347-bench-base

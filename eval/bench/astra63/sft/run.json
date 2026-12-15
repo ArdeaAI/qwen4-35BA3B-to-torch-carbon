@@ -1,0 +1,39 @@
+{
+  "repo": "astra63",
+  "stage": "sft",
+  "steps": 800,
+  "parent": "20261213_190255-bench-base",
+  "runs": [
+    "20261213_191221-bench-sft"
+  ],
+  "seconds": 49.2,
+  "exit_code": 0,
+  "command": [
+    "posttrain",
+    "--steps",
+    "800",
+    "--device",
+    "cpu",
+    "--seed",
+    "42",
+    "--dataset",
+    "datasets/sft.jsonl",
+    "--checkpoint",
+    "model/20261213_190255-bench-base/epoch-0001.pt",
+    "--name",
+    "bench-sft",
+    "--batch-size",
+    "4",
+    "--sequence-length",
+    "128"
+  ],
+  "verified": true,
+  "completed": 800,
+  "checkpoints": [
+    "epoch-0002.pt"
+  ],
+  "plots": [
+    "training.png"
+  ],
+  "actual_parent": "model/20261213_190255-bench-base/epoch-0001.pt"
+}

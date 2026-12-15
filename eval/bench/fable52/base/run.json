@@ -1,0 +1,50 @@
+{
+  "repo": "fable52",
+  "stage": "base",
+  "steps": 3600,
+  "parent": null,
+  "runs": [
+    "20261213_201401-bench-base"
+  ],
+  "seconds": 2486.52,
+  "exit_code": 0,
+  "command": [
+    "train",
+    "--stage",
+    "pretrain",
+    "--model-config-path",
+    "workstation.json",
+    "--tiny-stories-megabytes",
+    "1000",
+    "--shapes-image-count",
+    "128",
+    "--step-count",
+    "3600",
+    "--sequence-length",
+    "128",
+    "--batch-size",
+    "8",
+    "--seed",
+    "42",
+    "--slug",
+    "bench-base",
+    "--caption-batch-every",
+    "3601",
+    "--caption-batch-size",
+    "4",
+    "--validation-batch-count",
+    "4",
+    "--snapshot-every",
+    "3600",
+    "--dense-attention-step-count",
+    "100"
+  ],
+  "verified": true,
+  "completed": 3600,
+  "checkpoints": [
+    "step-0003600.pt"
+  ],
+  "plots": [
+    "training.png"
+  ]
+}

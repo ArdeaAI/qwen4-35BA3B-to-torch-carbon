@@ -1,0 +1,33 @@
+{
+  "repo": "astra62",
+  "stage": "sft",
+  "steps": 800,
+  "parent": "20261213_185633-bench-base",
+  "runs": [
+    "20261213_190212-dialogues-sft"
+  ],
+  "seconds": 24.1,
+  "exit_code": 0,
+  "command": [
+    "posttrain",
+    "--steps",
+    "800",
+    "--device",
+    "cpu",
+    "--seed",
+    "42",
+    "--dataset",
+    "datasets/dialogues.jsonl",
+    "--checkpoint",
+    "model/20261213_185633-bench-base/checkpoint.pt"
+  ],
+  "verified": true,
+  "completed": 800,
+  "checkpoints": [
+    "checkpoint.pt"
+  ],
+  "plots": [
+    "loss.png"
+  ],
+  "actual_parent": "model/20261213_185633-bench-base/checkpoint.pt"
+}

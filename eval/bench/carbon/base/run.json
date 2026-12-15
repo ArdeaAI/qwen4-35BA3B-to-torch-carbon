@@ -1,0 +1,46 @@
+{
+  "repo": "carbon",
+  "stage": "base",
+  "steps": 3600,
+  "parent": null,
+  "runs": [
+    "20261213_193347-bench-base"
+  ],
+  "seconds": 2233.1,
+  "exit_code": 0,
+  "command": [
+    "train",
+    "--workspace",
+    ".",
+    "--dataset",
+    "datasets/pretrain",
+    "--preset",
+    "small",
+    "--stage",
+    "pretrain",
+    "--max-steps",
+    "3600",
+    "--seq-len",
+    "128",
+    "--batch-size",
+    "8",
+    "--seed",
+    "42",
+    "--device",
+    "mps",
+    "--slug",
+    "bench-base",
+    "--use-qsa",
+    "--use-ngram-ple",
+    "--use-mtp"
+  ],
+  "verified": true,
+  "completed": 3600,
+  "checkpoints": [
+    "model.pt"
+  ],
+  "plots": [
+    "training_curves.png",
+    "expert_routing.png"
+  ]
+}

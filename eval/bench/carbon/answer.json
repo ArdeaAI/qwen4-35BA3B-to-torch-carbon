@@ -1,0 +1,8 @@
+{
+  "repo": "carbon",
+  "base": "20261213_193347-bench-base",
+  "sft": "20261213_200736-bench-sft",
+  "prompt": "Quick check for Gail: Your bag is blue. What color is my bag?",
+  "reply": "blue",
+  "stdout": "blue\n"
+}
